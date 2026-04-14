@@ -1,0 +1,82 @@
+<html>
+     <body>
+   <h1>CADASTRAR</h1>
+   <form method="post" action="">
+    <label>Email ou Numero ou CPF</label>
+    <br><input name="emailnumero" size="25" type="text" autocomplete="off" required>
+    <br><br>
+    <label>Senha</label>
+    <br><input name="senha" size="10" type="password" autocomplete="off" required>
+    <br><br>	
+    
+    
+    <button type="submit" name="cadastrar">Cadastrar</button>
+   </form>
+  </body>
+</html>
+
+<?php
+include "conexao.php";
+
+if (isset($_POST['cadastrar'])):
+
+    $entrada = trim($_POST['emailnumero']);  
+    $senha = trim($_POST['senha']);
+    
+    if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_]).{8,}$/', $senha)) {
+        echo "A senha deve ter no mínimo 8 caracteres, conter uma letra maiúscula, uma minúscula e um símbolo.";
+        exit;
+    }
+
+
+    function validaCPF($cpf) {
+        $cpf = preg_replace('/[^0-9]/', '', $cpf); 
+        if (strlen($cpf) != 11) return false;
+        if (preg_match('/(\d)\1{10}/', $cpf)) return false;
+        for ($t = 9; $t < 11; $t++) {
+            for ($d = 0, $c = 0; $c < $t; $c++) $d += $cpf[$c] * (($t + 1) - $c);
+            $d = ((10 * $d) % 11) % 10;
+            if ($cpf[$c] != $d) return false;
+        }
+        return true;
+    }
+
+
+    $is_cpf = validaCPF($entrada);
+
+
+    $is_email = filter_var($entrada, FILTER_VALIDATE_EMAIL);
+
+
+    $is_telefone = preg_match('/^[0-9]{10,11}$/', $entrada);
+
+    if (!$is_email && !$is_telefone && !$is_cpf) {
+        echo 'Digite um email, telefone ou CPF válido! <br> <img src="https://media.tenor.com/WlJsOVX2lysAAAAi/cat-tongue-cat.gif" alt="Descrição do GIF"> ';
+        exit;
+    }
+
+
+    if ($is_cpf) {
+        $entrada_final = password_hash($entrada, PASSWORD_DEFAULT);
+    } else {
+        $entrada_final = $entrada;
+    }
+
+
+    $senha_final = password_hash($senha, PASSWORD_DEFAULT);
+
+
+    $sql = mysqli_query($conexao, 
+        "INSERT INTO `teste`(`emailnumero`, `senha`) 
+        VALUES ('$entrada_final','$senha_final')"
+    );
+
+    if ($sql) {
+        echo 'Cadastro realizado com sucesso! <br>
+    <img src="https://media.tenor.com/WlJsOVX2lysAAAAi/cat-tongue-cat.gif" alt="Descrição do GIF">';
+    } else {
+        echo 'Erro ao cadastrar:   ' . mysqli_error($conexao);
+    }
+
+endif;
+?>
